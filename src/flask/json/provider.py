@@ -151,11 +151,11 @@ class DefaultJSONProvider(JSONProvider):
     performance and size.
     """
 
-    sort_keys = False
-    """Whether to sort the keys in serialized dicts. Defaults to
-    ``False`` to preserve insertion order, which is the natural key
-    ordering for structured results like task metadata.  Set to ``True``
-    to sort keys alphabetically when deterministic output is needed.
+    sort_keys = True
+    """Sort the keys in any serialized dicts. This may be useful for
+    some caching situations, but can be disabled for better performance.
+    When enabled, keys must all be strings, they are not converted
+    before sorting.
     """
 
     compact: bool | None = None
