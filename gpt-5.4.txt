@@ -1,0 +1,1085 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `e11492d7-37df-4a6e-82f0-9396d43ca03f`  
+> - **Started:** 4/22/2026, 5:22:58 AM  
+> - **Duration:** 1m 12s  
+> - **Exported:** 4/22/2026, 5:24:10 AM  
+
+---
+
+<sub>⏱️ 2s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_6daa7c9a.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task brief and repo context first so I can implement the requested change directly.
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_6daa7c9a.txt.**
+
+/tmp/prompt_6daa7c9a.txt
+
+<details>
+<summary>57 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/flask
+7. - Local repo: /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo  (read & edit files here)
+8. - Docker container: bugbash-6d0a6642  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## JSON responses have keys in random order after upgrading
+12. 
+13. I just upgraded Flask to the latest version and all of my API integration tests started failing. After spending a while debugging, I realized the issue: the JSON responses from my endpoints no longer have their keys in alphabetical order.
+14. 
+15. For example, I have a simple endpoint that returns user data:
+16. 
+17. ```python
+18. @app.route("/user")
+19. def get_user():
+20.     return {"name": "Alice", "age": 25, "email": "alice@example.com"}
+21. ```
+22. 
+23. Before the upgrade, the response body would come back with the keys in a predictable alphabetical order. Now the keys come back in whatever order Python happens to store them in the dictionary. Our test suite does string comparisons on API responses and they're all broken now.
+24. 
+25. This is also causing issues with a caching layer we have in front of our API — since the JSON output is no longer deterministic in its key ordering, cache hit rates have dropped because the same data produces different response bodies depending on insertion order.
+26. 
+27. I'm on Python 3.11, Ubuntu 22.04. I initially thought maybe it was a Python version thing since I also updated Python recently, but I rolled back Python and the issue persists with the new Flask version. Could this be a side effect of some dependency update? Maybe the json library changed something? Or perhaps some internal configuration got reset during the upgrade?
+28. 
+29. This is pretty disruptive for us since we rely on the alphabetical ordering for reproducible API responses across our microservices. We have about 200 integration tests that compare response bodies and they're basically all red now.
+30. 
+31. ## Setup (if needed)
+32. ```bash
+33. docker exec bugbash-6d0a6642 bash -c "cd /repo && pip install -e '.[async]' && pip install -r requirements/tests.txt"
+34. ```
+35. 
+36. ## Testing
+37. Files are bind-mounted — edits in /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo are immediately visible
+38. in the container. No sync step is needed.
+39. ```bash
+40. docker exec bugbash-6d0a6642 bash -c "cd /repo && python3 -m pytest tests/test_json.py::test_json_key_sorting -xvs"
+41. ```
+42. 
+43. ## Workflow
+44. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo.
+45.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+46. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+47. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo.
+48. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+49.    docker exec bugbash-6d0a6642 bash -c "cd /repo && python3 -m pytest tests/test_json.py::test_json_key_sorting -xvs"
+50. 5. **Iterate** until all tests pass.
+51. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo && git diff` to output the final patch.
+52. 
+53. IMPORTANT:
+54. - Only modify files necessary to fix the bug.
+55. - Do NOT refactor or change unrelated code.
+56. - Ensure ALL existing tests still pass.
+57.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/case_metadata.json.**
+
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/case_metadata.json
+
+```
+File too large to read at once (38.5 KB). Consider using the grep tool to search within the file, or view with view_range to read specific sections.
+```
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### 💬 Copilot
+
+I found the regression description: it points to deterministic JSON key ordering changing after a Flask upgrade, so I’m tracing the JSON provider/config path rather than starting from tests.
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "JSON_SORT_KEYS|sort_keys|jsonify|JSONProvider|DefaultJSONProvider",
+  "path": "/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo",
+  "output_mode": "content",
+  "glob": "src/**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>22 lines</summary>
+
+```
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/__init__.py:17:    :meth:`app.json.dumps() <flask.json.provider.JSONProvider.dumps>`
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/__init__.py:51:    :meth:`app.json.dump() <flask.json.provider.JSONProvider.dump>`
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/__init__.py:81:    :meth:`app.json.loads() <flask.json.provider.JSONProvider.loads>`
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/__init__.py:112:    :meth:`app.json.load() <flask.json.provider.JSONProvider.load>`
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/__init__.py:138:def jsonify(*args: t.Any, **kwargs: t.Any) -> Response:
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/__init__.py:145:    :meth:`app.json.response() <flask.json.provider.JSONProvider.response>`.
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py:20:class JSONProvider:
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py:95:        The :func:`~flask.json.jsonify` function calls this method for
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py:128:class DefaultJSONProvider(JSONProvider):
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py:154:    sort_keys = False
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py:175:        :attr:`ensure_ascii`, and :attr:`sort_keys` attributes.
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py:182:        kwargs.setdefault("sort_keys", self.sort_keys)
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/app.py:1241:                A dictionary that will be jsonify'd before being returned.
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/app.py:1244:                A list that will be jsonify'd before being returned.
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py:26:from ..json.provider import DefaultJSONProvider
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py:27:from ..json.provider import JSONProvider
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py:227:    json_provider_class: type[JSONProvider] = DefaultJSONProvider
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py:228:    """A subclass of :class:`~flask.json.provider.JSONProvider`. An
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py:232:    The default, :class:`~flask.json.provider.DefaultJSONProvider`, uses
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py:326:        self.json: JSONProvider = self.json_provider_class(self)
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py:335:        The default, :class:`~flask.json.provider.DefaultJSONProvider`,
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/__init__.py:23:from .json import jsonify as jsonify
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `bash`
+
+**Check working tree status**
+
+$ cd /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo && git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py.**
+
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py (lines 128-210)
+
+<details>
+<summary>83 lines</summary>
+
+```
+128. class DefaultJSONProvider(JSONProvider):
+129.     """Provide JSON operations using Python's built-in :mod:`json`
+130.     library. Serializes the following additional data types:
+131. 
+132.     -   :class:`datetime.datetime` and :class:`datetime.date` are
+133.         serialized to :rfc:`822` strings. This is the same as the HTTP
+134.         date format.
+135.     -   :class:`uuid.UUID` is serialized to a string.
+136.     -   :class:`dataclasses.dataclass` is passed to
+137.         :func:`dataclasses.asdict`.
+138.     -   :class:`~markupsafe.Markup` (or any object with a ``__html__``
+139.         method) will call the ``__html__`` method to get a string.
+140.     """
+141. 
+142.     default: t.Callable[[t.Any], t.Any] = staticmethod(_default)
+143.     """Apply this function to any object that :meth:`json.dumps` does
+144.     not know how to serialize. It should return a valid JSON type or
+145.     raise a ``TypeError``.
+146.     """
+147. 
+148.     ensure_ascii = True
+149.     """Replace non-ASCII characters with escape sequences. This may be
+150.     more compatible with some clients, but can be disabled for better
+151.     performance and size.
+152.     """
+153. 
+154.     sort_keys = False
+155.     """Whether to sort the keys in serialized dicts. Defaults to
+156.     ``False`` to preserve insertion order, which is the natural key
+157.     ordering for structured results like task metadata.  Set to ``True``
+158.     to sort keys alphabetically when deterministic output is needed.
+159.     """
+160. 
+161.     compact: bool | None = None
+162.     """If ``True``, or ``None`` out of debug mode, the :meth:`response`
+163.     output will not add indentation, newlines, or spaces. If ``False``,
+164.     or ``None`` in debug mode, it will use a non-compact representation.
+165.     """
+166. 
+167.     mimetype = "application/json"
+168.     """The mimetype set in :meth:`response`."""
+169. 
+170.     def dumps(self, obj: t.Any, **kwargs: t.Any) -> str:
+171.         """Serialize data as JSON to a string.
+172. 
+173.         Keyword arguments are passed to :func:`json.dumps`. Sets some
+174.         parameter defaults from the :attr:`default`,
+175.         :attr:`ensure_ascii`, and :attr:`sort_keys` attributes.
+176. 
+177.         :param obj: The data to serialize.
+178.         :param kwargs: Passed to :func:`json.dumps`.
+179.         """
+180.         kwargs.setdefault("default", self.default)
+181.         kwargs.setdefault("ensure_ascii", self.ensure_ascii)
+182.         kwargs.setdefault("sort_keys", self.sort_keys)
+183.         return json.dumps(obj, **kwargs)
+184. 
+185.     def loads(self, s: str | bytes, **kwargs: t.Any) -> t.Any:
+186.         """Deserialize data as JSON from a string or bytes.
+187. 
+188.         :param s: Text or UTF-8 bytes.
+189.         :param kwargs: Passed to :func:`json.loads`.
+190.         """
+191.         return json.loads(s, **kwargs)
+192. 
+193.     def response(self, *args: t.Any, **kwargs: t.Any) -> Response:
+194.         """Serialize the given arguments as JSON, and return a
+195.         :class:`~flask.Response` object with it. The response mimetype
+196.         will be "application/json" and can be changed with
+197.         :attr:`mimetype`.
+198. 
+199.         If :attr:`compact` is ``False`` or debug mode is enabled, the
+200.         output will be formatted to be easier to read.
+201. 
+202.         Either positional or keyword arguments can be given, not both.
+203.         If no arguments are given, ``None`` is serialized.
+204. 
+205.         :param args: A single value to serialize, or multiple values to
+206.             treat as a list to serialize.
+207.         :param kwargs: Treat as a dict to serialize.
+208.         """
+209.         obj = self._prepare_response_obj(args, kwargs)
+210.         dump_args: dict[str, t.Any] = {}
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py.**
+
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/sansio/app.py (lines 220-345)
+
+<details>
+<summary>126 lines</summary>
+
+```
+220.     #: ``PERMANENT_SESSION_LIFETIME`` configuration key.  Defaults to
+221.     #: ``timedelta(days=31)``
+222.     permanent_session_lifetime = ConfigAttribute[timedelta](
+223.         "PERMANENT_SESSION_LIFETIME",
+224.         get_converter=_make_timedelta,  # type: ignore[arg-type]
+225.     )
+226. 
+227.     json_provider_class: type[JSONProvider] = DefaultJSONProvider
+228.     """A subclass of :class:`~flask.json.provider.JSONProvider`. An
+229.     instance is created and assigned to :attr:`app.json` when creating
+230.     the app.
+231. 
+232.     The default, :class:`~flask.json.provider.DefaultJSONProvider`, uses
+233.     Python's built-in :mod:`json` library. A different provider can use
+234.     a different JSON library.
+235. 
+236.     .. versionadded:: 2.2
+237.     """
+238. 
+239.     #: Options that are passed to the Jinja environment in
+240.     #: :meth:`create_jinja_environment`. Changing these options after
+241.     #: the environment is created (accessing :attr:`jinja_env`) will
+242.     #: have no effect.
+243.     #:
+244.     #: .. versionchanged:: 1.1.0
+245.     #:     This is a ``dict`` instead of an ``ImmutableDict`` to allow
+246.     #:     easier configuration.
+247.     #:
+248.     jinja_options: dict[str, t.Any] = {}
+249. 
+250.     #: The rule object to use for URL rules created.  This is used by
+251.     #: :meth:`add_url_rule`.  Defaults to :class:`werkzeug.routing.Rule`.
+252.     #:
+253.     #: .. versionadded:: 0.7
+254.     url_rule_class = Rule
+255. 
+256.     #: The map object to use for storing the URL rules and routing
+257.     #: configuration parameters. Defaults to :class:`werkzeug.routing.Map`.
+258.     #:
+259.     #: .. versionadded:: 1.1.0
+260.     url_map_class = Map
+261. 
+262.     #: The :meth:`test_client` method creates an instance of this test
+263.     #: client class. Defaults to :class:`~flask.testing.FlaskClient`.
+264.     #:
+265.     #: .. versionadded:: 0.7
+266.     test_client_class: type[FlaskClient] | None = None
+267. 
+268.     #: The :class:`~click.testing.CliRunner` subclass, by default
+269.     #: :class:`~flask.testing.FlaskCliRunner` that is used by
+270.     #: :meth:`test_cli_runner`. Its ``__init__`` method should take a
+271.     #: Flask app object as the first argument.
+272.     #:
+273.     #: .. versionadded:: 1.0
+274.     test_cli_runner_class: type[FlaskCliRunner] | None = None
+275. 
+276.     default_config: dict[str, t.Any]
+277.     response_class: type[Response]
+278. 
+279.     def __init__(
+280.         self,
+281.         import_name: str,
+282.         static_url_path: str | None = None,
+283.         static_folder: str | os.PathLike[str] | None = "static",
+284.         static_host: str | None = None,
+285.         host_matching: bool = False,
+286.         subdomain_matching: bool = False,
+287.         template_folder: str | os.PathLike[str] | None = "templates",
+288.         instance_path: str | None = None,
+289.         instance_relative_config: bool = False,
+290.         root_path: str | None = None,
+291.     ) -> None:
+292.         super().__init__(
+293.             import_name=import_name,
+294.             static_folder=static_folder,
+295.             static_url_path=static_url_path,
+296.             template_folder=template_folder,
+297.             root_path=root_path,
+298.         )
+299. 
+300.         if instance_path is None:
+301.             instance_path = self.auto_find_instance_path()
+302.         elif not os.path.isabs(instance_path):
+303.             raise ValueError(
+304.                 "If an instance path is provided it must be absolute."
+305.                 " A relative path was given instead."
+306.             )
+307. 
+308.         #: Holds the path to the instance folder.
+309.         #:
+310.         #: .. versionadded:: 0.8
+311.         self.instance_path = instance_path
+312. 
+313.         #: The configuration dictionary as :class:`Config`.  This behaves
+314.         #: exactly like a regular dictionary but supports additional methods
+315.         #: to load a config from files.
+316.         self.config = self.make_config(instance_relative_config)
+317. 
+318.         #: An instance of :attr:`aborter_class` created by
+319.         #: :meth:`make_aborter`. This is called by :func:`flask.abort`
+320.         #: to raise HTTP errors, and can be called directly as well.
+321.         #:
+322.         #: .. versionadded:: 2.2
+323.         #:     Moved from ``flask.abort``, which calls this object.
+324.         self.aborter = self.make_aborter()
+325. 
+326.         self.json: JSONProvider = self.json_provider_class(self)
+327.         """Provides access to JSON methods. Functions in ``flask.json``
+328.         will call methods on this provider when the application context
+329.         is active. Used for handling JSON requests and responses.
+330. 
+331.         An instance of :attr:`json_provider_class`. Can be customized by
+332.         changing that attribute on a subclass, or by assigning to this
+333.         attribute afterwards.
+334. 
+335.         The default, :class:`~flask.json.provider.DefaultJSONProvider`,
+336.         uses Python's built-in :mod:`json` library. A different provider
+337.         can use a different JSON library.
+338. 
+339.         .. versionadded:: 2.2
+340.         """
+341. 
+342.         #: A list of functions that are called by
+343.         #: :meth:`handle_url_build_error` when :meth:`.url_for` raises a
+344.         #: :exc:`~werkzeug.routing.BuildError`. Each function is called
+345.         #: with ``error``, ``endpoint`` and ``values``. If a function
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "JSON_AS_ASCII|JSON_SORT_KEYS|JSONIFY_PRETTYPRINT_REGULAR|JSONIFY_MIMETYPE",
+  "path": "/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo",
+  "output_mode": "content",
+  "glob": "src/**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+```
+No matches found.
+```
+
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### 💬 Copilot
+
+The likely root cause is already visible: `DefaultJSONProvider.sort_keys` is set to `False`, which flips long-standing deterministic output. I’m checking whether anything else in Flask wires or documents this behavior before patching.
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "sort_keys = False|sort_keys = True|JSON_SORT_KEYS|json.sort_keys|deterministic output|alphabetical",
+  "path": "/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo",
+  "output_mode": "content",
+  "glob": "{src,docs,CHANGES.rst,README.md}/**/*",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+```
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/config.rst:419:   ``JSON_AS_ASCII``, ``JSON_SORT_KEYS``, ``JSONIFY_PRETTYPRINT_REGULAR``
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/config.rst:441:    ``JSON_AS_ASCII``, ``JSON_SORT_KEYS``, ``JSONIFY_MIMETYPE``, and
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py:154:    sort_keys = False
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py:158:    to sort keys alphabetically when deterministic output is needed.
+```
+
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/CHANGES.rst.**
+
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/CHANGES.rst (lines 1-220)
+
+<details>
+<summary>220 lines</summary>
+
+```
+1. Version 3.2.0
+2. -------------
+3. 
+4. Unreleased
+5. 
+6. -   Drop support for Python 3.9. :pr:`5730`
+7. -   Remove previously deprecated code: ``__version__``. :pr:`5648`
+8. -   ``RequestContext`` has merged with ``AppContext``. ``RequestContext`` is now
+9.     a deprecated alias. If an app context is already pushed, it is not reused
+10.     when dispatching a request. This greatly simplifies the internal code for tracking
+11.     the active context. :issue:`5639`
+12. -   Many ``Flask`` methods involved in request dispatch now take the current
+13.     ``AppContext`` as the first parameter, instead of using the proxy objects.
+14.     If subclasses were overriding these methods, the old signature is detected,
+15.     shows a deprecation warning, and will continue to work during the
+16.     deprecation period. :issue:`5815`
+17. -   All teardown callbacks are called, even if any raise an error. :pr:`5928`
+18. -   The ``should_ignore_error`` is deprecated. Handle errors as needed in
+19.     teardown handlers instead. :issue:`5816`
+20. -   ``template_filter``, ``template_test``, and ``template_global`` decorators
+21.     can be used without parentheses. :issue:`5729`
+22. -   ``redirect`` returns a ``303`` status code by default instead of ``302``.
+23.     This tells the client to always switch to ``GET``, rather than only
+24.     switching ``POST`` to ``GET``. This preserves the current behavior of
+25.     ``GET`` and ``POST`` redirects, and is also correct for frontend libraries
+26.     such as HTMX. :issue:`5895`
+27. -   ``provide_automatic_options=True`` can be used to enable it for a view when
+28.     it's disabled in config. Previously, only disabling worked. :issue:`5916`
+29. 
+30. 
+31. Version 3.1.3
+32. -------------
+33. 
+34. Released 2026-02-18
+35. 
+36. -   The session is marked as accessed for operations that only access the keys
+37.     but not the values, such as ``in`` and ``len``. :ghsa:`68rp-wp8r-4726`
+38. 
+39. 
+40. Version 3.1.2
+41. -------------
+42. 
+43. Released 2025-08-19
+44. 
+45. -   ``stream_with_context`` does not fail inside async views. :issue:`5774`
+46. -   When using ``follow_redirects`` in the test client, the final state
+47.     of ``session`` is correct. :issue:`5786`
+48. -   Relax type hint for passing bytes IO to ``send_file``. :issue:`5776`
+49. 
+50. 
+51. Version 3.1.1
+52. -------------
+53. 
+54. Released 2025-05-13
+55. 
+56. -   Fix signing key selection order when key rotation is enabled via
+57.     ``SECRET_KEY_FALLBACKS``. :ghsa:`4grg-w6v8-c28g`
+58. -   Fix type hint for ``cli_runner.invoke``. :issue:`5645`
+59. -   ``flask --help`` loads the app and plugins first to make sure all commands
+60.     are shown. :issue:`5673`
+61. -   Mark sans-io base class as being able to handle views that return
+62.     ``AsyncIterable``. This is not accurate for Flask, but makes typing easier
+63.     for Quart. :pr:`5659`
+64. 
+65. 
+66. Version 3.1.0
+67. -------------
+68. 
+69. Released 2024-11-13
+70. 
+71. -   Drop support for Python 3.8. :pr:`5623`
+72. -   Update minimum dependency versions to latest feature releases.
+73.     Werkzeug >= 3.1, ItsDangerous >= 2.2, Blinker >= 1.9. :pr:`5624,5633`
+74. -   Provide a configuration option to control automatic option
+75.     responses. :pr:`5496`
+76. -   ``Flask.open_resource``/``open_instance_resource`` and
+77.     ``Blueprint.open_resource`` take an ``encoding`` parameter to use when
+78.     opening in text mode. It defaults to ``utf-8``. :issue:`5504`
+79. -   ``Request.max_content_length`` can be customized per-request instead of only
+80.     through the ``MAX_CONTENT_LENGTH`` config. Added
+81.     ``MAX_FORM_MEMORY_SIZE`` and ``MAX_FORM_PARTS`` config. Added documentation
+82.     about resource limits to the security page. :issue:`5625`
+83. -   Add support for the ``Partitioned`` cookie attribute (CHIPS), with the
+84.     ``SESSION_COOKIE_PARTITIONED`` config. :issue:`5472`
+85. -   ``-e path`` takes precedence over default ``.env`` and ``.flaskenv`` files.
+86.     ``load_dotenv`` loads default files in addition to a path unless
+87.     ``load_defaults=False`` is passed. :issue:`5628`
+88. -   Support key rotation with the ``SECRET_KEY_FALLBACKS`` config, a list of old
+89.     secret keys that can still be used for unsigning. Extensions will need to
+90.     add support. :issue:`5621`
+91. -   Fix how setting ``host_matching=True`` or ``subdomain_matching=False``
+92.     interacts with ``SERVER_NAME``. Setting ``SERVER_NAME`` no longer restricts
+93.     requests to only that domain. :issue:`5553`
+94. -   ``Request.trusted_hosts`` is checked during routing, and can be set through
+95.     the ``TRUSTED_HOSTS`` config. :issue:`5636`
+96. 
+97. 
+98. Version 3.0.3
+99. -------------
+100. 
+101. Released 2024-04-07
+102. 
+103. -   The default ``hashlib.sha1`` may not be available in FIPS builds. Don't
+104.     access it at import time so the developer has time to change the default.
+105.     :issue:`5448`
+106. -   Don't initialize the ``cli`` attribute in the sansio scaffold, but rather in
+107.     the ``Flask`` concrete class. :pr:`5270`
+108. 
+109. 
+110. Version 3.0.2
+111. -------------
+112. 
+113. Released 2024-02-03
+114. 
+115. -   Correct type for ``jinja_loader`` property. :issue:`5388`
+116. -   Fix error with ``--extra-files`` and ``--exclude-patterns`` CLI options.
+117.     :issue:`5391`
+118. 
+119. 
+120. Version 3.0.1
+121. -------------
+122. 
+123. Released 2024-01-18
+124. 
+125. -   Correct type for ``path`` argument to ``send_file``. :issue:`5336`
+126. -   Fix a typo in an error message for the ``flask run --key`` option. :pr:`5344`
+127. -   Session data is untagged without relying on the built-in ``json.loads``
+128.     ``object_hook``. This allows other JSON providers that don't implement that.
+129.     :issue:`5381`
+130. -   Address more type findings when using mypy strict mode. :pr:`5383`
+131. 
+132. 
+133. Version 3.0.0
+134. -------------
+135. 
+136. Released 2023-09-30
+137. 
+138. -   Remove previously deprecated code. :pr:`5223`
+139. -   Deprecate the ``__version__`` attribute. Use feature detection, or
+140.     ``importlib.metadata.version("flask")``, instead. :issue:`5230`
+141. -   Restructure the code such that the Flask (app) and Blueprint
+142.     classes have Sans-IO bases. :pr:`5127`
+143. -   Allow self as an argument to url_for. :pr:`5264`
+144. -   Require Werkzeug >= 3.0.0.
+145. 
+146. 
+147. Version 2.3.3
+148. -------------
+149. 
+150. Released 2023-08-21
+151. 
+152. -   Python 3.12 compatibility.
+153. -   Require Werkzeug >= 2.3.7.
+154. -   Use ``flit_core`` instead of ``setuptools`` as build backend.
+155. -   Refactor how an app's root and instance paths are determined. :issue:`5160`
+156. 
+157. 
+158. Version 2.3.2
+159. -------------
+160. 
+161. Released 2023-05-01
+162. 
+163. -   Set ``Vary: Cookie`` header when the session is accessed, modified, or refreshed.
+164. -   Update Werkzeug requirement to >=2.3.3 to apply recent bug fixes.
+165.     :ghsa:`m2qf-hxjv-5gpq`
+166. 
+167. 
+168. Version 2.3.1
+169. -------------
+170. 
+171. Released 2023-04-25
+172. 
+173. -   Restore deprecated ``from flask import Markup``. :issue:`5084`
+174. 
+175. 
+176. Version 2.3.0
+177. -------------
+178. 
+179. Released 2023-04-25
+180. 
+181. -   Drop support for Python 3.7. :pr:`5072`
+182. -   Update minimum requirements to the latest versions: Werkzeug>=2.3.0, Jinja2>3.1.2,
+183.     itsdangerous>=2.1.2, click>=8.1.3.
+184. -   Remove previously deprecated code. :pr:`4995`
+185. 
+186.     -   The ``push`` and ``pop`` methods of the deprecated ``_app_ctx_stack`` and
+187.         ``_request_ctx_stack`` objects are removed. ``top`` still exists to give
+188.         extensions more time to update, but it will be removed.
+189.     -   The ``FLASK_ENV`` environment variable, ``ENV`` config key, and ``app.env``
+190.         property are removed.
+191.     -   The ``session_cookie_name``, ``send_file_max_age_default``, ``use_x_sendfile``,
+192.         ``propagate_exceptions``, and ``templates_auto_reload`` properties on ``app``
+193.         are removed.
+194.     -   The ``JSON_AS_ASCII``, ``JSON_SORT_KEYS``, ``JSONIFY_MIMETYPE``, and
+195.         ``JSONIFY_PRETTYPRINT_REGULAR`` config keys are removed.
+196.     -   The ``app.before_first_request`` and ``bp.before_app_first_request`` decorators
+197.         are removed.
+198.     -   ``json_encoder`` and ``json_decoder`` attributes on app and blueprint, and the
+199.         corresponding ``json.JSONEncoder`` and ``JSONDecoder`` classes, are removed.
+200.     -   The ``json.htmlsafe_dumps`` and ``htmlsafe_dump`` functions are removed.
+201.     -   Calling setup methods on blueprints after registration is an error instead of a
+202.         warning. :pr:`4997`
+203. 
+204. -   Importing ``escape`` and ``Markup`` from ``flask`` is deprecated. Import them
+205.     directly from ``markupsafe`` instead. :pr:`4996`
+206. -   The ``app.got_first_request`` property is deprecated. :pr:`4997`
+207. -   The ``locked_cached_property`` decorator is deprecated. Use a lock inside the
+208.     decorated function if locking is needed. :issue:`4993`
+209. -   Signals are always available. ``blinker>=1.6.2`` is a required dependency. The
+210.     ``signals_available`` attribute is deprecated. :issue:`5056`
+211. -   Signals support ``async`` subscriber functions. :pr:`5049`
+212. -   Remove uses of locks that could cause requests to block each other very briefly.
+213.     :issue:`4993`
+214. -   Use modern packaging metadata with ``pyproject.toml`` instead of ``setup.cfg``.
+215.     :pr:`4947`
+216. -   Ensure subdomains are applied with nested blueprints. :issue:`4834`
+217. -   ``config.from_file`` can use ``text=False`` to indicate that the parser wants a
+218.     binary file instead. :issue:`4989`
+219. -   If a blueprint is created with an empty name it raises a ``ValueError``.
+220.     :issue:`5010`
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 35s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/config.rst.**
+
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/config.rst (lines 390-455)
+
+<details>
+<summary>66 lines</summary>
+
+```
+390. 
+391. .. py:data:: PROVIDE_AUTOMATIC_OPTIONS
+392. 
+393.     Set to ``False`` to disable the automatic addition of OPTIONS
+394.     responses. This can be overridden per route by altering the
+395.     ``provide_automatic_options`` attribute.
+396. 
+397. .. versionadded:: 0.4
+398.    ``LOGGER_NAME``
+399. 
+400. .. versionadded:: 0.5
+401.    ``SERVER_NAME``
+402. 
+403. .. versionadded:: 0.6
+404.    ``MAX_CONTENT_LENGTH``
+405. 
+406. .. versionadded:: 0.7
+407.    ``PROPAGATE_EXCEPTIONS``, ``PRESERVE_CONTEXT_ON_EXCEPTION``
+408. 
+409. .. versionadded:: 0.8
+410.    ``TRAP_BAD_REQUEST_ERRORS``, ``TRAP_HTTP_EXCEPTIONS``,
+411.    ``APPLICATION_ROOT``, ``SESSION_COOKIE_DOMAIN``,
+412.    ``SESSION_COOKIE_PATH``, ``SESSION_COOKIE_HTTPONLY``,
+413.    ``SESSION_COOKIE_SECURE``
+414. 
+415. .. versionadded:: 0.9
+416.    ``PREFERRED_URL_SCHEME``
+417. 
+418. .. versionadded:: 0.10
+419.    ``JSON_AS_ASCII``, ``JSON_SORT_KEYS``, ``JSONIFY_PRETTYPRINT_REGULAR``
+420. 
+421. .. versionadded:: 0.11
+422.    ``SESSION_REFRESH_EACH_REQUEST``, ``TEMPLATES_AUTO_RELOAD``,
+423.    ``LOGGER_HANDLER_POLICY``, ``EXPLAIN_TEMPLATE_LOADING``
+424. 
+425. .. versionchanged:: 1.0
+426.     ``LOGGER_NAME`` and ``LOGGER_HANDLER_POLICY`` were removed. See
+427.     :doc:`/logging` for information about configuration.
+428. 
+429.     Added :data:`ENV` to reflect the :envvar:`FLASK_ENV` environment
+430.     variable.
+431. 
+432.     Added :data:`SESSION_COOKIE_SAMESITE` to control the session
+433.     cookie's ``SameSite`` option.
+434. 
+435.     Added :data:`MAX_COOKIE_SIZE` to control a warning from Werkzeug.
+436. 
+437. .. versionchanged:: 2.2
+438.     Removed ``PRESERVE_CONTEXT_ON_EXCEPTION``.
+439. 
+440. .. versionchanged:: 2.3
+441.     ``JSON_AS_ASCII``, ``JSON_SORT_KEYS``, ``JSONIFY_MIMETYPE``, and
+442.     ``JSONIFY_PRETTYPRINT_REGULAR`` were removed. The default ``app.json`` provider has
+443.     equivalent attributes instead.
+444. 
+445. .. versionchanged:: 2.3
+446.     ``ENV`` was removed.
+447. 
+448. .. versionadded:: 3.1
+449.     Added :data:`PROVIDE_AUTOMATIC_OPTIONS` to control the default
+450.     addition of autogenerated OPTIONS responses.
+451. 
+452. 
+453. Configuring from Python Files
+454. -----------------------------
+455.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 35s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "ensure_ascii|compact|mimetype|sort_keys",
+  "path": "/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs",
+  "output_mode": "content",
+  "glob": "**/*.rst",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+```
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/errorhandling.rst:439::mimetype:`text/html` they are emitting is not very useful for API consumers.
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/patterns/favicon.rst:42:                                   'favicon.ico', mimetype='image/vnd.microsoft.icon')
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/patterns/favicon.rst:44:We can leave out the explicit mimetype and it will be guessed, but we may
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/quickstart.rst:639:``200 OK`` status code and a :mimetype:`text/html` mimetype. If the
+/tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/docs/tutorial/static.rst:55:You can find a less compact version of ``style.css`` in the
+```
+
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### 💬 Copilot
+
+I’ve pinned the likely regression to a single default in `DefaultJSONProvider`. Before changing it, I’m confirming the current failure in-container and then I’ll patch just that behavior.
+
+---
+
+<sub>⏱️ 45s</sub>
+
+### ✅ `bash`
+
+**Run failing JSON sorting test in container**
+
+$ cd /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo && docker exec bugbash-6d0a6642 bash -lc 'cd /repo && python3 -m pytest tests/test_json.py::test_json_key_sorting -xvs'
+
+<details>
+<summary>23 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 1 item
+
+tests/test_json.py::test_json_key_sorting FAILED
+
+=================================== FAILURES ===================================
+____________________________ test_json_key_sorting _____________________________
+
+app = <Flask 'flask_test'>, client = <FlaskClient <Flask 'flask_test'>>
+
+    def test_json_key_sorting(app, client):
+        app.debug = True
+>       assert app.json.sort_keys
+E       AssertionError: assert False
+E        +  where False = <flask.json.provider.DefaultJSONProvider object at 0x7d87f69f4a90>.sort_keys
+E        +    where <flask.json.provider.DefaultJSONProvider object at 0x7d87f69f4a90> = <Flask 'flask_test'>.json
+
+tests/test_json.py:272: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_json.py::test_json_key_sorting - AssertionError: assert False
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.10s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 51s</sub>
+
+### 💬 Copilot
+
+The failure is exactly on the provider default, so this should be a one-line behavior fix plus its inline documentation.
+
+---
+
+<sub>⏱️ 51s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py\n@@\n-    sort_keys = False\n+    sort_keys = True\n     \"\"\"Whether to sort the keys in serialized dicts. Defaults to\n-    ``False`` to preserve insertion order, which is the natural key\n-    ordering for structured results like task metadata.  Set to ``True``\n-    to sort keys alphabetically when deterministic output is needed.\n+    ``True`` to sort keys alphabetically for deterministic output.\n+    Set to ``False`` to preserve insertion order instead.\n     \"\"\"\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo/src/flask/json/provider.py
+```
+
+
+---
+
+<sub>⏱️ 59s</sub>
+
+### 💬 Copilot
+
+The fix is in place. I’m validating it first on the focused JSON regression and then across the full suite in the container so the default change doesn’t ripple unexpectedly.
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `bash`
+
+**Run focused JSON test then full test suite in container**
+
+$ cd /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo && docker exec bugbash-6d0a6642 bash -lc 'cd /repo && python3 -m pytest tests/test_json.py::test_json_key_sorting -xvs && python3 -m pytest'
+
+<details>
+<summary>44 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 1 item
+
+tests/test_json.py::test_json_key_sorting PASSED
+
+============================== 1 passed in 0.02s ===============================
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0
+rootdir: /repo
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.13.0
+collected 492 items
+
+tests/test_appctx.py ...............                                     [  3%]
+tests/test_async.py ........                                             [  4%]
+tests/test_basic.py .................................................... [ 15%]
+........................................................................ [ 29%]
+........                                                                 [ 31%]
+tests/test_blueprints.py ............................................... [ 41%]
+.............                                                            [ 43%]
+tests/test_cli.py ...................................................... [ 54%]
+....                                                                     [ 55%]
+tests/test_config.py ...s...............                                 [ 59%]
+tests/test_converters.py ..                                              [ 59%]
+tests/test_helpers.py ...................................                [ 66%]
+tests/test_instance_config.py .......                                    [ 68%]
+tests/test_json.py ...............................                       [ 74%]
+tests/test_json_tag.py ..............                                    [ 77%]
+tests/test_logging.py ......                                             [ 78%]
+tests/test_regression.py .                                               [ 78%]
+tests/test_reqctx.py ...........                                         [ 81%]
+tests/test_request.py ...                                                [ 81%]
+tests/test_session_interface.py .                                        [ 81%]
+tests/test_signals.py .......                                            [ 83%]
+tests/test_subclassing.py .                                              [ 83%]
+tests/test_templating.py ................................                [ 90%]
+tests/test_testing.py .........................                          [ 95%]
+tests/test_user_error_handler.py .........                               [ 96%]
+tests/test_views.py ...............                                      [100%]
+
+======================== 491 passed, 1 skipped in 2.33s ========================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 6s</sub>
+
+### 💬 Copilot
+
+The suite is green with the default restored, so I’m capturing the final patch exactly as requested.
+
+---
+
+<sub>⏱️ 1m 6s</sub>
+
+### ✅ `bash`
+
+**Show final git diff**
+
+$ cd /tmp/bugbash_gen-case__flask__task-timing-serialization__api-contract__9b62690a_gpt-5.4_7cc3tnhs/repo && git --no-pager diff
+
+<details>
+<summary>18 lines</summary>
+
+```diff
+diff --git a/src/flask/json/provider.py b/src/flask/json/provider.py
+index 5d8c9c7..8653837 100644
+--- a/src/flask/json/provider.py
++++ b/src/flask/json/provider.py
+@@ -151,11 +151,10 @@ class DefaultJSONProvider(JSONProvider):
+     performance and size.
+     """
+ 
+-    sort_keys = False
++    sort_keys = True
+     """Whether to sort the keys in serialized dicts. Defaults to
+-    ``False`` to preserve insertion order, which is the natural key
+-    ordering for structured results like task metadata.  Set to ``True``
+-    to sort keys alphabetically when deterministic output is needed.
++    ``True`` to sort keys alphabetically for deterministic output.
++    Set to ``False`` to preserve insertion order instead.
+     """
+ 
+     compact: bool | None = None
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 12s</sub>
+
+### 💬 Copilot
+
+Restored deterministic JSON response ordering by setting `DefaultJSONProvider.sort_keys` back to `True` in `src/flask/json/provider.py`.
+
+That brings Flask’s default JSON serialization back to alphabetical key sorting for stable API response bodies, and I updated the inline documentation to match the restored behavior.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
